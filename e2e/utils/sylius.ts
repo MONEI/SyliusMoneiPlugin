@@ -62,10 +62,26 @@ export function orderByMoneiId(moneiId: string): OrderState | null {
   return { orderId, number, paymentId, state, paymentState, payment };
 }
 
-/** The placed orders of a guest email, checked before it goes into SQL. */
-function placedByEmailCondition(email: string): string {
+/** A test email, checked before it goes into SQL. */
+function customerEmailCondition(email: string): string {
   if (!/^[A-Za-z0-9.@-]+$/.test(email)) throw new Error(`not a test email: ${email}`);
-  return `c.email = '${email}' AND o.state <> 'cart'`;
+  return `c.email = '${email}'`;
+}
+
+function placedByEmailCondition(email: string): string {
+  return `${customerEmailCondition(email)} AND o.state <> 'cart'`;
+}
+
+export function customerIdByEmail(email: string): string | null {
+  return query(`SELECT c.id FROM sylius_customer c WHERE ${customerEmailCondition(email)}`)[0]?.[0] ?? null;
+}
+
+export function moneiCustomerByEmail(email: string): { moneiCustomerId: string; mode: string } | null {
+  const row = query(
+    `SELECT m.monei_customer_id, m.mode FROM monei_customer m ` +
+      `JOIN sylius_customer c ON c.id = m.customer_id WHERE ${customerEmailCondition(email)}`,
+  )[0];
+  return row ? { moneiCustomerId: row[0], mode: row[1] } : null;
 }
 
 /**

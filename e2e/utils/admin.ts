@@ -1,7 +1,7 @@
 // The admin, on localhost: admin actions need no callback, so not through the public tunnel.
 // The login runs in Node's fetch, never in Playwright: a fill step title, trace or report would
 // show the password. Errors carry HTTP statuses only.
-import type { Browser, Page } from "@playwright/test";
+import { expect, type Browser, type Page } from "@playwright/test";
 import { LOCAL_STORE_URL as ADMIN_URL, adminPassword, fixtures } from "./env.ts";
 
 type Jar = Map<string, string>;
@@ -77,4 +77,12 @@ export async function adminPage(browser: Browser): Promise<Page> {
     },
   });
   return context.newPage();
+}
+
+export async function deleteShopUser(admin: Page, customerId: string): Promise<void> {
+  await admin.goto(`/admin/customers/${customerId}`);
+  const remove = admin.locator('form[action*="/admin/shop-user/"] button[type="submit"]');
+  await admin.locator(".dropdown", { has: remove }).locator(".dropdown-toggle").click();
+  await remove.click();
+  await expect(remove).toHaveCount(0);
 }

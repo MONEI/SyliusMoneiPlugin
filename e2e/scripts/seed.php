@@ -100,7 +100,7 @@ foreach (PAYMENT_METHODS as $code => $config) {
         'mode' => $config['mode'],
         'use_authorize' => $config['use_authorize'],
         'order_id_prefix' => $orderIdPrefix,
-    ] + array_intersect_key($config, ['card_layout' => true]) + (($config['inline'] ?? false) ? ['account_id' => $accountId] : []));
+    ] + array_intersect_key($config, ['card_layout' => true]) + (('hosted' === $config['mode'] || ($config['inline'] ?? false)) ? ['account_id' => $accountId] : []));
     $entityManager->persist($paymentMethod);
     $paymentMethods[$code] = ['name' => $config['name']];
 }
