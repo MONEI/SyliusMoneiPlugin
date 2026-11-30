@@ -14,6 +14,8 @@ use Monei\Model\CapturePaymentRequest;
 use Monei\Model\CreateCustomerRequest;
 use Monei\Model\CreatePaymentRequest;
 use Monei\Model\Customer;
+use Monei\Model\DeletedResource;
+use Monei\Model\NotFoundError;
 use Monei\Model\Payment;
 use Monei\Model\PaymentCancellationReason;
 use Monei\Model\PaymentMethods;
@@ -57,7 +59,11 @@ final readonly class MoneiApi
     /** @throws ApiException */
     public function deleteCustomer(string $id): void
     {
-        $this->customers->delete($id);
+        $result = $this->customers->delete($id);
+        // The SDK returns an error model instead of throwing only for a client without the `http_errors` middleware.
+        if (!$result instanceof DeletedResource) {
+            throw new UnreadableAnswerException(\sprintf('MONEI answered %s instead of a deleted customer.', get_debug_type($result)), $result instanceof NotFoundError ? 404 : self::UNREADABLE_ANSWER);
+        }
     }
 
     /** @throws ApiException */

@@ -337,6 +337,15 @@ See [e2e/README.md](e2e/README.md). CI runs the unit and functional tests on eve
 
 To test the payment flow in your store, use **Connected Test account** or a manual `pk_test_` key and the [MONEI test cards](https://docs.monei.com/testing/).
 
+## Upgrade to 2.4.0
+
+```bash
+composer require monei/sylius-monei-plugin:^2.4
+bin/console doctrine:migrations:migrate
+```
+
+The migration creates the `monei_customer` table. Run it for stores using manual keys too.
+
 ## Upgrade to 2.3.0
 
 ```bash
