@@ -45,7 +45,7 @@ monei:
             card_layout_split: Campos separados
             card_layout_single: Una sola línea
             account_id: ID de cuenta
-            account_id_help: Opcional. Tu ID de cuenta de MONEI, del panel de MONEI. En modo en tienda, el formulario de pago se muestra entonces en la página de checkout. Déjalo vacío para mantener la página de pago separada.
+            account_id_help: Opcional. Copia tu ID de cuenta del panel de MONEI. Vincula los pagos de compradores que han iniciado sesión con clientes de MONEI. En modo en tienda, también muestra el formulario de pago en el último paso del checkout. Déjalo vacío para mantener la página de pago separada en modo en tienda.
     connect:
         connection: Conexión con MONEI
         mode:

@@ -45,7 +45,7 @@ monei:
             card_layout_split: Separate fields
             card_layout_single: Single line
             account_id: Account ID
-            account_id_help: Optional. Your MONEI account ID, from the MONEI dashboard. In onsite mode, the payment form then shows on the checkout page. Leave empty to keep the separate payment page.
+            account_id_help: Optional. Copy your account ID from the MONEI Dashboard. It links payments from logged-in buyers to MONEI customers. In onsite mode, it also shows the payment form on the checkout Complete step. Leave empty to keep the separate onsite payment page.
     connect:
         connection: MONEI connection
         mode:
