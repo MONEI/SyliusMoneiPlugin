@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.0] - 2026-11-30
+
+### Added
+
+- Payments from logged-in Sylius buyers link to a MONEI customer when the payment method has an Account ID. Removing the shop user or customer in Sylius erases the linked MONEI customers after the deletion commits.
+
+### Changed
+
+- Run `bin/console doctrine:migrations:migrate` on install or upgrade to create the MONEI customer mapping table, including on stores using manual keys.
+
 ## [2.3.1] - 2026-11-27
 
 ### Fixed

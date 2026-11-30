@@ -13,6 +13,7 @@ use Monei\SyliusPlugin\Api\MoneiApi;
 use Monei\SyliusPlugin\Api\MoneiApiFactory;
 use Monei\SyliusPlugin\Callback\MoneiNotifyPaymentProvider;
 use Monei\SyliusPlugin\Command\CapturePaymentRequest;
+use Monei\SyliusPlugin\Customer\PaymentCustomerLink;
 use Monei\SyliusPlugin\Gateway\GatewayConfiguration;
 use Monei\SyliusPlugin\Gateway\GatewayConfigurationProvider;
 use Monei\SyliusPlugin\Gateway\InvalidGatewayConfigurationException;
@@ -66,6 +67,7 @@ final readonly class CapturePaymentRequestHandler
         private RequestStack $requestStack,
         private LoggerInterface $logger,
         private GatewayConfigurationProvider $gatewayConfigurations,
+        private PaymentCustomerLink $customerLink,
     ) {
     }
 
@@ -225,7 +227,12 @@ final readonly class CapturePaymentRequestHandler
         $context = ['payment' => $payment->getId(), 'order_id' => $createRequest->getOrderId()];
 
         try {
-            $moneiPayment = $this->apiFactory->forApiKey($configuration->apiKey)->createPayment($createRequest);
+            $moneiPayment = $this->customerLink->createPayment(
+                $this->apiFactory->forApiKey($configuration->apiKey),
+                $createRequest,
+                $payment,
+                $configuration,
+            );
         } catch (ApiException $e) {
             $context += ['code' => $e->getCode(), 'message' => MoneiApi::errorMessage($e)];
             if (400 === $e->getCode() && 1 === preg_match(self::DUPLICATE_ORDER, $context['message'], $match)) {

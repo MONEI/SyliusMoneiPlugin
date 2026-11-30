@@ -137,7 +137,7 @@ bin/console cache:clear
 bin/console doctrine:migrations:migrate
 ```
 
-The plugin migration creates the tables for the connection, pending connections and payment callback attempts. Run it even if you use manual keys.
+The plugin migrations create the tables for the connection, pending connections, payment callback attempts and customer mappings (`monei_customer`). Run them even if you use manual keys.
 
 PostgreSQL is untested. The bundled migration runs on MySQL. On PostgreSQL, generate a migration for the plugin tables with `bin/console doctrine:migrations:diff`, review it, then run `bin/console doctrine:migrations:migrate`.
 
@@ -199,9 +199,25 @@ Select **Manual API key** under **Credentials**. Get the API key and optional Ac
 | Field | Description |
 | --- | --- |
 | API key | `pk_test_...` makes test payments and `pk_live_...` makes live payments. |
-| Account ID | Optional. Use the UUID for the same MONEI account and mode as the API key. In onsite mode, this enables [inline payment](#inline-payment). Leave it empty to keep the separate pay page. |
+| Account ID | Optional. Use the UUID for the same MONEI account and mode as the API key. This enables [MONEI customer linking](#monei-customers) for logged-in buyers and, in onsite mode, [inline payment](#inline-payment) on the Complete step. Leave it empty to keep the separate onsite pay page. |
 
 The form checks only the format of the API key. Existing manual methods keep their credentials on upgrade. Saving a method with connected credentials clears its saved manual key and Account ID.
+
+## MONEI customers
+
+When a logged-in buyer places an order and still has a shop user when they pay, the plugin links their payment to one MONEI customer per Sylius customer, MONEI account and mode. This applies to hosted and onsite methods with an Account ID. Guest orders remain unlinked.
+
+Connected methods already have an Account ID. For manual keys, copy the Account ID from the MONEI Dashboard for the account that issued the key. A manual method with an empty Account ID skips customer linking.
+
+When a shop user is removed through the Sylius admin or admin API, or when a Sylius customer row is removed, the plugin deletes the mapped customers from MONEI after the Sylius deletion commits. The plugin tries every mapped account and mode.
+
+### Known limits
+
+- Erasure uses the first matching key for each account and mode. The plugin checks Connect credentials first, then enabled payment methods, then disabled methods. If a key is revoked or unavailable after a method is removed or moved to another account or mode, the mapping stays in Sylius and the plugin logs an error.
+- The plugin validates the format of a manual Account ID. Using an ID from a different account than the API key can create duplicate customers whose data stays in MONEI after erasure.
+- The plugin tries each erasure once. If MONEI or the database fails at that moment, the mapping stays in Sylius, the plugin logs an error, and a later payment of the same customer reuses that MONEI customer. Remove it by hand from the MONEI Dashboard.
+- Direct SQL deletes bypass the Sylius hooks. If a Messenger worker handles the delete, it processes the MONEI erasure when the worker exits normally. A killed worker leaves the mappings in Sylius without an erasure log.
+- Outside PHP-FPM, an admin delete can wait for the MONEI calls before sending a response. Each call has a 30-second timeout. Checkout customer calls use the same timeout while the payment row is locked.
 
 ## Inline payment
 
@@ -320,6 +336,15 @@ pnpm --dir e2e e2e:stop
 See [e2e/README.md](e2e/README.md). CI runs the unit and functional tests on every pull request. The end-to-end suite runs every night and on pull requests from branches of this repository, on Sylius 2.2.13 with PHP 8.2 and on Sylius 2.3 with PHP 8.4.
 
 To test the payment flow in your store, use **Connected Test account** or a manual `pk_test_` key and the [MONEI test cards](https://docs.monei.com/testing/).
+
+## Upgrade to 2.4.0
+
+```bash
+composer require monei/sylius-monei-plugin:^2.4
+bin/console doctrine:migrations:migrate
+```
+
+The migration creates the `monei_customer` table. Run it for stores using manual keys too.
 
 ## Upgrade to 2.3.0
 

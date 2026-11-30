@@ -25,6 +25,7 @@ use Sylius\Component\Core\Model\PaymentInterface;
 use Sylius\Component\Core\Model\PaymentMethodInterface;
 use Sylius\Component\Core\Model\ProductInterface;
 use Sylius\Component\Core\Model\ProductVariantInterface;
+use Sylius\Component\Core\Model\ShopUserInterface;
 use Sylius\Component\Core\OrderCheckoutTransitions;
 use Sylius\Component\Currency\Model\CurrencyInterface;
 use Sylius\Component\Locale\Model\LocaleInterface;
@@ -174,9 +175,9 @@ abstract class MoneiTestCase extends WebTestCase
      * `awaiting_payment`, number, token and checkout time set, and one `new` payment
      * with `$paymentMethod` for `$quantity` times PRODUCT_PRICE.
      */
-    protected function placeOrder(PaymentMethodInterface $paymentMethod, int $quantity = 1): OrderInterface
+    protected function placeOrder(PaymentMethodInterface $paymentMethod, int $quantity = 1, bool $loggedIn = false): OrderInterface
     {
-        $order = $this->buildCart($paymentMethod, $quantity);
+        $order = $this->buildCart($paymentMethod, $quantity, $loggedIn);
         $stateMachine = $this->service('sylius_abstraction.state_machine');
         \assert($stateMachine instanceof StateMachineInterface);
         $stateMachine->apply($order, OrderCheckoutTransitions::GRAPH, OrderCheckoutTransitions::TRANSITION_COMPLETE);
@@ -192,9 +193,9 @@ abstract class MoneiTestCase extends WebTestCase
      * browser's cart, so the client can open the Payment step or the Complete page. Sylius
      * has no plain HTTP add-to-cart route, so the cart is built on the server.
      */
-    protected function attachCart(PaymentMethodInterface $paymentMethod, int $quantity = 1): OrderInterface
+    protected function attachCart(PaymentMethodInterface $paymentMethod, int $quantity = 1, bool $loggedIn = false): OrderInterface
     {
-        $cart = $this->buildCart($paymentMethod, $quantity);
+        $cart = $this->buildCart($paymentMethod, $quantity, $loggedIn);
         $this->entityManager()->persist($cart);
         $this->entityManager()->flush();
 
@@ -208,6 +209,22 @@ abstract class MoneiTestCase extends WebTestCase
         $this->client->getCookieJar()->set(new Cookie($session->getName(), $session->getId()));
 
         return $cart;
+    }
+
+    protected function giveCustomerShopUser(): ShopUserInterface
+    {
+        $customer = $this->managed($this->customer);
+        \assert($customer instanceof CustomerInterface);
+        /** @var ShopUserInterface $user */
+        $user = $this->service('sylius.factory.shop_user')->createNew();
+        $user->setUsername($customer->getEmail());
+        $user->setPlainPassword('test-password');
+        $user->setEnabled(true);
+        $customer->setUser($user);
+        $this->entityManager()->persist($user);
+        $this->entityManager()->flush();
+
+        return $user;
     }
 
     /** An order whose last payment is bound to MONEI's pay_1, authorized with a card. */
@@ -597,14 +614,19 @@ abstract class MoneiTestCase extends WebTestCase
     }
 
     /** A cart in checkout state `payment_selected`, not persisted. */
-    private function buildCart(PaymentMethodInterface $paymentMethod, int $quantity): OrderInterface
+    private function buildCart(PaymentMethodInterface $paymentMethod, int $quantity, bool $loggedIn): OrderInterface
     {
         /** @var OrderInterface $order */
         $order = $this->service('sylius.factory.order')->createNew();
         $order->setChannel($this->managed($this->channel));
         $order->setLocaleCode('en_US');
         $order->setCurrencyCode('EUR');
-        $order->setCustomer($this->managed($this->customer));
+        $customer = $this->managed($this->customer);
+        if ($loggedIn) {
+            $order->setCustomerWithAuthorization($customer);
+        } else {
+            $order->setCustomer($customer);
+        }
 
         /** @var OrderItemInterface $item */
         $item = $this->service('sylius.factory.order_item')->createNew();

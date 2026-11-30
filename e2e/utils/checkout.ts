@@ -26,11 +26,26 @@ export async function addToCart(page: Page, slug: string): Promise<void> {
   await page.waitForURL(/\/en_US\/cart/);
 }
 
-/** Guest checkout up to the Payment step: Spanish address, free shipping. */
-export async function checkoutToPayment(page: Page, email: string): Promise<void> {
+export async function registerBuyer(page: Page): Promise<string> {
+  const email = uniqueEmail("registered");
+  const password = crypto.randomUUID();
+  await page.goto("/en_US/register");
+  const field = (name: string) => page.locator(`#sylius_shop_customer_registration_${name}`);
+  await field("firstName").fill("Ana");
+  await field("lastName").fill("Garcia");
+  await field("email").fill(email);
+  await field("user_plainPassword_first").fill(password);
+  await field("user_plainPassword_second").fill(password);
+  await page.getByRole("button", { name: "Create an account" }).click();
+  await expect(page.getByRole("link", { name: "My account", exact: true })).toBeVisible();
+  return email;
+}
+
+/** Checkout up to the Payment step: Spanish address, free shipping. */
+export async function checkoutToPayment(page: Page, email?: string): Promise<void> {
   await page.goto("/en_US/checkout/address");
   const billing = (field: string) => page.locator(`#sylius_shop_checkout_address_billingAddress_${field}`);
-  await page.locator("#sylius_shop_checkout_address_customer_email").fill(email);
+  if (email !== undefined) await page.locator("#sylius_shop_checkout_address_customer_email").fill(email);
   await billing("firstName").fill("Ana");
   await billing("lastName").fill("Garcia");
   await billing("street").fill("Calle Mayor 1");
@@ -45,8 +60,8 @@ export async function checkoutToPayment(page: Page, email: string): Promise<void
   await page.waitForURL(/\/checkout\/select-payment/);
 }
 
-/** Guest checkout up to the summary page: Spanish address, free shipping, the given method. */
-export async function checkoutToSummary(page: Page, paymentMethod: string, email: string): Promise<void> {
+/** Checkout up to the summary page: Spanish address, free shipping, the given method. */
+export async function checkoutToSummary(page: Page, paymentMethod: string, email?: string): Promise<void> {
   await checkoutToPayment(page, email);
   await page.getByLabel(paymentMethod, { exact: true }).check();
   await page.getByRole("button", { name: "Next" }).click();

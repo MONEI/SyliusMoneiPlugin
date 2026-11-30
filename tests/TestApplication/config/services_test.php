@@ -6,6 +6,9 @@ use Monei\Internal\GuzzleHttp\Client;
 use Monei\Internal\GuzzleHttp\HandlerStack;
 use Monei\SyliusPlugin\Connect\ConnectionStore;
 use Monei\SyliusPlugin\Connect\ConnectService;
+use Monei\SyliusPlugin\Customer\CustomerMappingStore;
+use Monei\SyliusPlugin\Customer\CustomerService;
+use Monei\SyliusPlugin\EventListener\CustomerDeleteListener;
 use Monei\SyliusPlugin\Payment\PaymentLock;
 use Monei\SyliusPlugin\Payment\StatusApplier;
 use Monei\SyliusPlugin\Tests\Functional\MoneiLogHandler;
@@ -47,6 +50,9 @@ return static function (ContainerConfigurator $container): void {
     // Tests fetch these before any plugin service uses them, so the container would remove them.
     $services->alias('monei.test.connect_service', ConnectService::class)->public();
     $services->alias('monei.test.connection_store', ConnectionStore::class)->public();
+    $services->alias('monei.test.customer_mapping_store', CustomerMappingStore::class)->public();
+    $services->alias('monei.test.customer_service', CustomerService::class)->public();
+    $services->alias('monei.test.customer_delete_listener', CustomerDeleteListener::class)->public();
     $services->alias('monei.test.payment_lock', PaymentLock::class)->public();
     $services->alias('monei.test.status_applier', StatusApplier::class)->public();
 };

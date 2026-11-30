@@ -10,6 +10,7 @@ export const REQUIRED_METHODS = ["card", "bizum", "paypal", "googlePay"];
 
 type MoneiPayment = {
   status: string;
+  customerId?: string;
   refundedAmount?: number;
   traceDetails?: { userAgent?: string };
   paymentMethod?: { card?: { cardholderName?: string } };
@@ -33,6 +34,23 @@ async function moneiRequest<T>(method: "GET" | "POST", path: string, body?: obje
 }
 
 export const getPayment = (id: string) => moneiRequest<MoneiPayment>("GET", `/payments/${id}`);
+
+/** Best-effort cleanup of a test customer on the shared MONEI test account. */
+export async function deleteCustomer(id: string): Promise<void> {
+  await fetch(`${API}/customers/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { Authorization: moneiApiKey(), "User-Agent": "sylius-monei-plugin-e2e" },
+  }).catch(() => undefined);
+}
+
+export async function getCustomer(id: string): Promise<{ status: number; platformCustomerId?: string }> {
+  const response = await fetch(`${API}/customers/${encodeURIComponent(id)}`, {
+    headers: { Authorization: moneiApiKey(), "User-Agent": "sylius-monei-plugin-e2e" },
+  });
+  if (!response.ok) return { status: response.status };
+  const customer = (await response.json()) as { metadata?: { platformCustomerId?: string } };
+  return { status: response.status, platformCustomerId: customer.metadata?.platformCustomerId };
+}
 
 /**
  * The account ID of the test key. MONEI returns it only on a payment, so this creates one and

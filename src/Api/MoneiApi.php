@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace Monei\SyliusPlugin\Api;
 
 use Monei\Api\ApplePayDomainApi;
+use Monei\Api\CustomersApi;
 use Monei\Api\PaymentMethodsApi;
 use Monei\Api\PaymentsApi;
 use Monei\ApiException;
 use Monei\Model\CancelPaymentRequest;
 use Monei\Model\CapturePaymentRequest;
+use Monei\Model\CreateCustomerRequest;
 use Monei\Model\CreatePaymentRequest;
+use Monei\Model\Customer;
+use Monei\Model\DeletedResource;
+use Monei\Model\NotFoundError;
 use Monei\Model\Payment;
 use Monei\Model\PaymentCancellationReason;
 use Monei\Model\PaymentMethods;
@@ -35,7 +40,30 @@ final readonly class MoneiApi
         private PaymentsApi $payments,
         private ApplePayDomainApi $applePayDomain,
         private PaymentMethodsApi $paymentMethods,
+        private CustomersApi $customers,
     ) {
+    }
+
+    /** @throws ApiException */
+    public function createCustomer(CreateCustomerRequest $request): string
+    {
+        $customer = $this->customers->create($request);
+        $id = $customer instanceof Customer ? (string) $customer->getId() : '';
+        if ('' === $id) {
+            throw new \UnexpectedValueException('MONEI answered without a customer ID.');
+        }
+
+        return $id;
+    }
+
+    /** @throws ApiException */
+    public function deleteCustomer(string $id): void
+    {
+        $result = $this->customers->delete($id);
+        // The SDK returns an error model instead of throwing only for a client without the `http_errors` middleware.
+        if (!$result instanceof DeletedResource) {
+            throw new UnreadableAnswerException(\sprintf('MONEI answered %s instead of a deleted customer.', get_debug_type($result)), $result instanceof NotFoundError ? 404 : self::UNREADABLE_ANSWER);
+        }
     }
 
     /** @throws ApiException */

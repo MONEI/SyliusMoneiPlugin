@@ -57,6 +57,13 @@ JWT keypair that the test application ships, so nobody can sign an admin API tok
   only, and `start.sh` masks it in the GitHub Actions job log. The checkout Complete page shows it
   in its HTML, so `specs/inline.spec.ts` records no trace or screenshot.
 
+## MONEI customers
+
+The customer spec registers a buyer, checks that a hosted card payment links to their MONEI
+customer, and checks that guest checkout creates no link. It deletes the buyer’s shop user from
+the localhost admin and waits for the mapping to disappear and the MONEI Customers API to return
+404. The spec records no trace, screenshot or video.
+
 ## Connect with MONEI
 
 After the tunnel registers, `e2e:start` sets the channel hostname so the HTTP admin can build an

@@ -19,26 +19,33 @@ use PHPUnit\Framework\TestCase;
 final class MoneiApiFactoryTest extends TestCase
 {
     /** The SDK's default Configuration is a process-wide singleton: a second key must not replace the first. */
-    public function testEachApiKeepsItsOwnKeyAndSendsThePluginUserAgent(): void
+    public function testCustomerDeleteKeepsItsOwnKeyAndUsesTheLongTimeoutClient(): void
     {
         /** @var list<array{request: RequestInterface}> $history */
         $history = [];
         $stack = HandlerStack::create(new MockHandler([
             new Response(200, ['Content-Type' => 'application/json'], '{"id":"pay_a","status":"PENDING"}'),
-            new Response(200, ['Content-Type' => 'application/json'], '{"id":"pay_b","status":"PENDING"}'),
+            new Response(200, ['Content-Type' => 'application/json'], '{"id":"cus_b","deleted":true}'),
+            new Response(200, ['Content-Type' => 'application/json'], '{"id":"pay_a","status":"PENDING"}'),
         ]));
         $stack->push(Middleware::history($history));
         $client = new Client(['handler' => $stack]);
+        $renderHistory = [];
+        $renderStack = HandlerStack::create(new MockHandler());
+        $renderStack->push(Middleware::history($renderHistory));
+        $renderClient = new Client(['handler' => $renderStack]);
         $provider = new GatewayConfigurationProvider(new ConnectionStore($this->createStub(Connection::class), null));
-        $factory = new MoneiApiFactory($client, 'MONEI/Sylius/2.0.1 (Sylius v2.3.2; PHP v8.3.36)', $client, $provider);
+        $factory = new MoneiApiFactory($client, 'MONEI/Sylius/2.0.1 (Sylius v2.3.2; PHP v8.3.36)', $renderClient, $provider);
 
         $apiA = $factory->forApiKey('pk_test_aaaa');
-        $apiB = $factory->forApiKey('pk_test_bbbb');
         $apiA->getPayment('pay_a');
-        $apiB->getPayment('pay_b');
+        $factory->forApiKey('pk_live_bbbb')->deleteCustomer('cus_b');
+        $apiA->getPayment('pay_a');
 
         self::assertSame('pk_test_aaaa', $history[0]['request']->getHeaderLine('Authorization'));
-        self::assertSame('pk_test_bbbb', $history[1]['request']->getHeaderLine('Authorization'));
+        self::assertSame('pk_live_bbbb', $history[1]['request']->getHeaderLine('Authorization'));
+        self::assertSame('pk_test_aaaa', $history[2]['request']->getHeaderLine('Authorization'));
+        self::assertSame([], $renderHistory);
         self::assertSame('MONEI/Sylius/2.0.1 (Sylius v2.3.2; PHP v8.3.36)', $history[0]['request']->getHeaderLine('User-Agent'));
         self::assertSame('MONEI/Sylius/2.0.1 (Sylius v2.3.2; PHP v8.3.36)', $history[1]['request']->getHeaderLine('User-Agent'));
     }

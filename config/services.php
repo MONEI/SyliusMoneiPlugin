@@ -20,6 +20,10 @@ use Monei\SyliusPlugin\Connect\ConnectionStore;
 use Monei\SyliusPlugin\Connect\ConnectService;
 use Monei\SyliusPlugin\Controller\Admin\ConnectController;
 use Monei\SyliusPlugin\Controller\ConnectCallbackController;
+use Monei\SyliusPlugin\Customer\CustomerMappingStore;
+use Monei\SyliusPlugin\Customer\CustomerService;
+use Monei\SyliusPlugin\Customer\PaymentCustomerLink;
+use Monei\SyliusPlugin\EventListener\CustomerDeleteListener;
 use Monei\SyliusPlugin\EventListener\MoneiExceptionListener;
 use Monei\SyliusPlugin\EventListener\OrderCancelGuardListener;
 use Monei\SyliusPlugin\EventListener\PaymentTransitionListener;
@@ -45,6 +49,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service_closure;
 
 return static function (ContainerConfigurator $container, ContainerBuilder $builder): void {
     $services = $container->services();
@@ -157,6 +162,9 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         ])
         ->tag('sylius.payment_request.provider.http_response', ['gateway_factory' => 'monei']);
 
+    $services->set(PaymentCustomerLink::class)
+        ->args([service(CustomerService::class), service('monolog.logger.monei')]);
+
     $services->set(CapturePaymentRequestHandler::class)
         ->args([
             service('sylius.repository.payment_request'),
@@ -171,6 +179,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
             service('request_stack'),
             service('monolog.logger.monei'),
             service(GatewayConfigurationProvider::class),
+            service(PaymentCustomerLink::class),
         ])
         ->tag('messenger.message_handler', ['bus' => 'sylius.payment_request.command_bus']);
 
@@ -187,6 +196,25 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
 
     $services->set(CallbackVerifier::class)
         ->args([service(GatewayConfigurationProvider::class)]);
+
+    $services->set(CustomerMappingStore::class)
+        ->args([service('doctrine.dbal.default_connection'), service('doctrine.orm.entity_manager')]);
+
+    $services->set(CustomerService::class)
+        ->args([
+            service(CustomerMappingStore::class),
+            service(MoneiApiFactory::class),
+            service('sylius.repository.payment_method'),
+            service(ConnectionStore::class),
+            service('monolog.logger.monei'),
+        ]);
+
+    $services->set(CustomerDeleteListener::class)
+        // Its terminate listeners run on every request: build the MONEI client graph only when a delete is pending.
+        ->args([service(CustomerMappingStore::class), service_closure(CustomerService::class), service('monolog.logger.monei')])
+        ->tag('doctrine.event_listener', ['event' => 'onFlush'])
+        ->tag('kernel.event_listener', ['event' => 'kernel.terminate', 'method' => 'runPending'])
+        ->tag('kernel.event_listener', ['event' => 'console.terminate', 'method' => 'runPending']);
 
     $services->set(CallbackQuota::class)
         ->args([service('doctrine.dbal.default_connection'), service(ConnectionStore::class), service('clock')]);
