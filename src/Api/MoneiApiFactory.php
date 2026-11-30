@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Monei\SyliusPlugin\Api;
 
 use Monei\Api\ApplePayDomainApi;
+use Monei\Api\CustomersApi;
 use Monei\Api\PaymentMethodsApi;
 use Monei\Api\PaymentsApi;
 use Monei\Configuration;
@@ -38,6 +39,7 @@ final readonly class MoneiApiFactory
             new PaymentsApi($this->httpClient, $config),
             new ApplePayDomainApi($this->httpClient, $config),
             new PaymentMethodsApi($this->renderHttpClient, $config),
+            new CustomersApi($this->httpClient, $config),
         );
     }
 
