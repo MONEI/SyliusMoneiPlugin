@@ -25,11 +25,6 @@ final readonly class CustomerMappingStore
         return $this->entityManager->getClassMetadata(ShopUserInterface::class)->getTableName();
     }
 
-    public function customerTable(): string
-    {
-        return $this->entityManager->getClassMetadata(CustomerInterface::class)->getTableName();
-    }
-
     public function find(int $customerId, string $accountId, string $mode): ?string
     {
         return $this->onPrimary(static function (Connection $connection) use ($customerId, $accountId, $mode): ?string {
@@ -82,10 +77,25 @@ final readonly class CustomerMappingStore
         ]));
     }
 
-    public function rowExists(string $table, int $id): bool
+    public function shopUserExists(int $id): bool
     {
+        return $this->rowExists(ShopUserInterface::class, $id);
+    }
+
+    public function customerExists(int $id): bool
+    {
+        return $this->rowExists(CustomerInterface::class, $id);
+    }
+
+    /** @param class-string $class */
+    private function rowExists(string $class, int $id): bool
+    {
+        $metadata = $this->entityManager->getClassMetadata($class);
+        $table = $metadata->getTableName();
+        $idColumn = $metadata->getSingleIdentifierColumnName();
+
         return $this->onPrimary(static fn (Connection $connection): bool => false !== $connection->fetchOne(
-            'SELECT 1 FROM '.$connection->quoteIdentifier($table).' WHERE id = ?',
+            'SELECT 1 FROM '.$connection->quoteIdentifier($table).' WHERE '.$connection->quoteIdentifier($idColumn).' = ?',
             [$id],
         ));
     }

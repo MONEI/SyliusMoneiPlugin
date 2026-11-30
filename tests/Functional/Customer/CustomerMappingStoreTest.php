@@ -18,7 +18,7 @@ final class CustomerMappingStoreTest extends MoneiTestCase
 
         $connection->beginTransaction();
         try {
-            self::assertTrue($store->rowExists($store->customerTable(), $customerId));
+            self::assertTrue($store->customerExists($customerId));
             self::assertTrue($store->insert($customerId, $accountId, 'test', 'cus_1'));
         } finally {
             $connection->rollBack();
@@ -39,7 +39,7 @@ final class CustomerMappingStoreTest extends MoneiTestCase
         try {
             self::assertNotFalse($connection->fetchOne('SELECT 1 FROM '.$connection->quoteIdentifier($table).' WHERE id = ?', [$id]));
             $this->secondConnection()->delete($table, ['id' => $id]);
-            self::assertFalse($store->rowExists($table, $id));
+            self::assertFalse($store->shopUserExists($id));
         } finally {
             $connection->rollBack();
         }

@@ -12,6 +12,7 @@ use Monei\SyliusPlugin\Tests\Functional\MoneiMockHandler;
 use Monei\SyliusPlugin\Tests\Functional\MoneiTestCase;
 use Monolog\Level;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Sylius\Component\Core\Model\ShopUserInterface;
 
 final class CustomerServiceTest extends MoneiTestCase
 {
@@ -23,6 +24,7 @@ final class CustomerServiceTest extends MoneiTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->restoreHiddenShopUserTable();
         $this->customerId = (int) $this->customer->getId();
         $this->shopUserId = (int) $this->giveCustomerShopUser()->getId();
         $this->store = self::getContainer()->get('monei.test.customer_mapping_store');
@@ -225,6 +227,16 @@ final class CustomerServiceTest extends MoneiTestCase
         }
     }
 
+    /** A run killed inside the re-check test leaves the shop user table renamed for every later run. */
+    private function restoreHiddenShopUserTable(): void
+    {
+        $db = $this->secondConnection();
+        if (false !== $db->fetchOne("SHOW TABLES LIKE 'monei_test_hidden_shop_user'")) {
+            $table = $this->entityManager()->getClassMetadata(ShopUserInterface::class)->getTableName();
+            $db->executeStatement('RENAME TABLE monei_test_hidden_shop_user TO '.$db->quoteIdentifier($table));
+        }
+    }
+
     private function seed(string $mode, string $id): void
     {
         self::assertTrue($this->store->insert($this->customerId, self::ACCOUNT_ID, $mode, $id));
@@ -243,7 +255,7 @@ final class CustomerServiceTest extends MoneiTestCase
         $records = array_filter($this->moneiLogs(), static fn (array $record): bool => $level === $record['level'] && str_starts_with($record['message'], '[MONEI Customers]'));
         foreach ($records as $record) {
             if ([] === array_filter($details, static fn (string $value): bool => !str_contains($record['text'], $value))) {
-                self::assertNotEmpty($record['message']);
+                $this->addToAssertionCount(1);
 
                 return;
             }

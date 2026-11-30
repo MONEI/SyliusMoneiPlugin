@@ -22,8 +22,8 @@ use Monei\SyliusPlugin\Controller\Admin\ConnectController;
 use Monei\SyliusPlugin\Controller\ConnectCallbackController;
 use Monei\SyliusPlugin\Customer\CustomerMappingStore;
 use Monei\SyliusPlugin\Customer\CustomerService;
-use Monei\SyliusPlugin\EventListener\CustomerDeleteListener;
 use Monei\SyliusPlugin\Customer\PaymentCustomerLink;
+use Monei\SyliusPlugin\EventListener\CustomerDeleteListener;
 use Monei\SyliusPlugin\EventListener\MoneiExceptionListener;
 use Monei\SyliusPlugin\EventListener\OrderCancelGuardListener;
 use Monei\SyliusPlugin\EventListener\PaymentTransitionListener;
@@ -49,6 +49,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service_closure;
 
 return static function (ContainerConfigurator $container, ContainerBuilder $builder): void {
     $services = $container->services();
@@ -209,7 +210,8 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         ]);
 
     $services->set(CustomerDeleteListener::class)
-        ->args([service(CustomerMappingStore::class), service(CustomerService::class), service('monolog.logger.monei')])
+        // Its terminate listeners run on every request: build the MONEI client graph only when a delete is pending.
+        ->args([service(CustomerMappingStore::class), service_closure(CustomerService::class), service('monolog.logger.monei')])
         ->tag('doctrine.event_listener', ['event' => 'onFlush'])
         ->tag('kernel.event_listener', ['event' => 'kernel.terminate', 'method' => 'runPending'])
         ->tag('kernel.event_listener', ['event' => 'console.terminate', 'method' => 'runPending']);

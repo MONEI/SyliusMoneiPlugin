@@ -42,7 +42,7 @@ final class CustomerDeleteTest extends MoneiTestCase
         ]);
 
         self::assertResponseStatusCodeSame(HttpResponse::HTTP_NO_CONTENT);
-        self::assertFalse($this->store->rowExists($this->store->shopUserTable(), $shopUserId));
+        self::assertFalse($this->store->shopUserExists($shopUserId));
         self::assertSame(self::API_KEY, MoneiMockHandler::history()[0]->getHeaderLine('Authorization'));
         self::assertSame([], $this->store->findAll($this->customerId));
     }

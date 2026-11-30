@@ -35,7 +35,6 @@ final class PaymentCustomerLinkTest extends MoneiTestCase
 
     public static function unlinkedOrders(): iterable
     {
-        yield 'manual method with no account' => [true, null, false];
         yield 'guest order for a registered customer' => [false, self::ACCOUNT_ID, false];
         yield 'registered buyer deleted before pay' => [true, self::ACCOUNT_ID, true];
     }

@@ -78,7 +78,7 @@ final class CustomerService
             }
 
             $holdsNewId = true;
-            if ($this->store->rowExists($this->store->shopUserTable(), $shopUserId)) {
+            if ($this->store->shopUserExists($shopUserId)) {
                 return $newId;
             }
         } catch (\Throwable $e) {

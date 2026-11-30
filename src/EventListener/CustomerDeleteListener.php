@@ -18,7 +18,8 @@ final class CustomerDeleteListener
 
     public function __construct(
         private readonly CustomerMappingStore $store,
-        private readonly CustomerService $customers,
+        /** @var \Closure(): CustomerService */
+        private readonly \Closure $customers,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -57,7 +58,7 @@ final class CustomerDeleteListener
         foreach ($pending as $customerId => $removed) {
             try {
                 if ($this->wasDeleted($customerId, $removed)) {
-                    $this->customers->deleteCustomer($customerId);
+                    ($this->customers)()->deleteCustomer($customerId);
                 }
             } catch (\Throwable $e) {
                 $this->logger->error('[MONEI Customers] Could not verify committed customer erasure.', ['customer_id' => $customerId, 'code' => $e->getCode()]);
@@ -69,12 +70,12 @@ final class CustomerDeleteListener
     private function wasDeleted(int $customerId, array $removed): bool
     {
         // Flush runs inside the delete transaction. Only erase after the removed row is gone.
-        if (isset($removed['customer']) && !$this->store->rowExists($this->store->customerTable(), $customerId)) {
+        if (isset($removed['customer']) && !$this->store->customerExists($customerId)) {
             return true;
         }
 
         foreach (array_keys($removed['shop_users'] ?? []) as $shopUserId) {
-            if (!$this->store->rowExists($this->store->shopUserTable(), $shopUserId)) {
+            if (!$this->store->shopUserExists($shopUserId)) {
                 return true;
             }
         }

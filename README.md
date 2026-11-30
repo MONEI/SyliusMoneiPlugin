@@ -215,6 +215,7 @@ When a shop user is removed through the Sylius admin or admin API, or when a Syl
 
 - Erasure uses the first matching key for each account and mode. The plugin checks Connect credentials first, then enabled payment methods, then disabled methods. If a key is revoked or unavailable after a method is removed or moved to another account or mode, the mapping stays in Sylius and the plugin logs an error.
 - The plugin validates the format of a manual Account ID. Using an ID from a different account than the API key can create duplicate customers whose data stays in MONEI after erasure.
+- The plugin tries each erasure once. If MONEI or the database fails at that moment, the mapping stays in Sylius, the plugin logs an error, and a later payment of the same customer reuses that MONEI customer. Remove it by hand from the MONEI Dashboard.
 - Direct SQL deletes bypass the Sylius hooks. If a Messenger worker handles the delete, it processes the MONEI erasure when the worker exits normally. A killed worker leaves the mappings in Sylius without an erasure log.
 - Outside PHP-FPM, an admin delete can wait for the MONEI calls before sending a response. Each call has a 30-second timeout. Checkout customer calls use the same timeout while the payment row is locked.
 
