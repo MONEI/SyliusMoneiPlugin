@@ -22,6 +22,7 @@ use Monei\SyliusPlugin\Controller\Admin\ConnectController;
 use Monei\SyliusPlugin\Controller\ConnectCallbackController;
 use Monei\SyliusPlugin\Customer\CustomerMappingStore;
 use Monei\SyliusPlugin\Customer\CustomerService;
+use Monei\SyliusPlugin\Customer\PaymentCustomerLink;
 use Monei\SyliusPlugin\EventListener\MoneiExceptionListener;
 use Monei\SyliusPlugin\EventListener\OrderCancelGuardListener;
 use Monei\SyliusPlugin\EventListener\PaymentTransitionListener;
@@ -159,6 +160,9 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
         ])
         ->tag('sylius.payment_request.provider.http_response', ['gateway_factory' => 'monei']);
 
+    $services->set(PaymentCustomerLink::class)
+        ->args([service(CustomerService::class), service('monolog.logger.monei')]);
+
     $services->set(CapturePaymentRequestHandler::class)
         ->args([
             service('sylius.repository.payment_request'),
@@ -173,6 +177,7 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
             service('request_stack'),
             service('monolog.logger.monei'),
             service(GatewayConfigurationProvider::class),
+            service(PaymentCustomerLink::class),
         ])
         ->tag('messenger.message_handler', ['bus' => 'sylius.payment_request.command_bus']);
 
