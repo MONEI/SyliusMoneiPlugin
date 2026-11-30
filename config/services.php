@@ -22,6 +22,7 @@ use Monei\SyliusPlugin\Controller\Admin\ConnectController;
 use Monei\SyliusPlugin\Controller\ConnectCallbackController;
 use Monei\SyliusPlugin\Customer\CustomerMappingStore;
 use Monei\SyliusPlugin\Customer\CustomerService;
+use Monei\SyliusPlugin\EventListener\CustomerDeleteListener;
 use Monei\SyliusPlugin\Customer\PaymentCustomerLink;
 use Monei\SyliusPlugin\EventListener\MoneiExceptionListener;
 use Monei\SyliusPlugin\EventListener\OrderCancelGuardListener;
@@ -206,6 +207,12 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
             service(ConnectionStore::class),
             service('monolog.logger.monei'),
         ]);
+
+    $services->set(CustomerDeleteListener::class)
+        ->args([service(CustomerMappingStore::class), service(CustomerService::class), service('monolog.logger.monei')])
+        ->tag('doctrine.event_listener', ['event' => 'onFlush'])
+        ->tag('kernel.event_listener', ['event' => 'kernel.terminate', 'method' => 'runPending'])
+        ->tag('kernel.event_listener', ['event' => 'console.terminate', 'method' => 'runPending']);
 
     $services->set(CallbackQuota::class)
         ->args([service('doctrine.dbal.default_connection'), service(ConnectionStore::class), service('clock')]);
