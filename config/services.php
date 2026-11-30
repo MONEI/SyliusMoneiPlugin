@@ -20,6 +20,7 @@ use Monei\SyliusPlugin\Connect\ConnectionStore;
 use Monei\SyliusPlugin\Connect\ConnectService;
 use Monei\SyliusPlugin\Controller\Admin\ConnectController;
 use Monei\SyliusPlugin\Controller\ConnectCallbackController;
+use Monei\SyliusPlugin\Customer\CustomerMappingStore;
 use Monei\SyliusPlugin\EventListener\MoneiExceptionListener;
 use Monei\SyliusPlugin\EventListener\OrderCancelGuardListener;
 use Monei\SyliusPlugin\EventListener\PaymentTransitionListener;
@@ -187,6 +188,9 @@ return static function (ContainerConfigurator $container, ContainerBuilder $buil
 
     $services->set(CallbackVerifier::class)
         ->args([service(GatewayConfigurationProvider::class)]);
+
+    $services->set(CustomerMappingStore::class)
+        ->args([service('doctrine.dbal.default_connection'), service('doctrine.orm.entity_manager')]);
 
     $services->set(CallbackQuota::class)
         ->args([service('doctrine.dbal.default_connection'), service(ConnectionStore::class), service('clock')]);

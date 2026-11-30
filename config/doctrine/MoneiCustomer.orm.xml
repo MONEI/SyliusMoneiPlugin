@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://doctrine-project.org/schemas/orm/doctrine-mapping https://www.doctrine-project.org/schemas/orm/doctrine-mapping.xsd">
+    <entity name="Monei\SyliusPlugin\Entity\MoneiCustomer" table="monei_customer" read-only="true">
+        <id name="customerId" column="customer_id" type="integer"/>
+        <id name="accountId" column="account_id" type="string" length="36"/>
+        <id name="mode" column="mode" type="string" length="4"/>
+        <field name="moneiCustomerId" column="monei_customer_id" type="string" length="64"/>
+    </entity>
+</doctrine-mapping>
