@@ -47,8 +47,8 @@ final class MoneiExtension extends AbstractExtension
     }
 
     /**
-     * Null for a non-MONEI method and for a broken config: the Payment step and the admin
-     * list render every method, so one bad config must not break the page.
+     * Null for a non-MONEI method and for a config without a known MONEI method: the Payment
+     * step and the admin list render every method, so one bad config must not break the page.
      *
      * @return array{method: string, logos: list<string>, wordmarks: bool, test_mode: bool}|null
      */
@@ -61,7 +61,16 @@ final class MoneiExtension extends AbstractExtension
         try {
             $config = $this->gatewayConfigurations->forPaymentMethod($paymentMethod);
         } catch (InvalidGatewayConfigurationException) {
-            return null;
+            // A disconnected or keyless method keeps its stored MONEI method; show its stock marks.
+            $stored = $paymentMethod->getGatewayConfig()?->getConfig()[GatewayConfiguration::METHOD] ?? null;
+            $method = \is_string($stored) ? MoneiMethod::tryFrom($stored) : null;
+
+            return null === $method ? null : [
+                'method' => $method->value,
+                'logos' => $method->logos(),
+                'wordmarks' => MoneiMethod::Card !== $method,
+                'test_mode' => false,
+            ];
         }
 
         $card = MoneiMethod::Card === $config->method;
