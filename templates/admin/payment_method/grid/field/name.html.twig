@@ -1,13 +1,20 @@
 {% if data is not monei_payment_method %}
     {% include '@SyliusAdmin/payment_method/grid/field/name.html.twig' %}
 {% else %}
-    {# The stock 2.3 layout, with the MONEI logo and the marks of the method. #}
+    {# The stock 2.3 layout. The logo box shows the mark of the method; card shows the stock card icon and its brands below. #}
     {% import '@SyliusAdmin/shared/helper/field/boolean.html.twig' as boolean %}
     {% set monei = monei_method_logos(data) %}
 
     <div class="payment-method-list__item-inner d-flex align-items-start gap-3">
-        <div class="payment-method-list__logo d-flex align-items-center justify-content-center overflow-hidden p-2 flex-shrink-0">
-            <img src="{{ asset('bundles/moneisyliusplugin/images/monei.svg') }}" alt="MONEI">
+        <div class="payment-method-list__logo d-flex flex-column align-items-center justify-content-center gap-1 overflow-hidden p-2 flex-shrink-0">
+            {% if monei is not null and monei.wordmarks %}
+                {% for logo in monei.logos %}
+                    <img src="{{ asset('bundles/moneisyliusplugin/images/' ~ logo ~ '.svg') }}" alt="" style="max-width: 100%; max-height: {{ monei.logos|length > 1 ? 20 : 32 }}px;">
+                {% endfor %}
+                <span class="visually-hidden">{{ ('monei.method.' ~ monei.method)|trans }}</span>
+            {% else %}
+                {{ ux_icon('tabler:credit-card', { class: 'text-secondary', style: 'width: 2.5rem; height: 2.5rem;' }) }}
+            {% endif %}
         </div>
 
         <div class="payment-method-list__content d-flex flex-column gap-2">
@@ -24,11 +31,11 @@
                 {% endif %}
             </div>
 
-            {% if monei is not null %}
+            {% if monei is not null and not monei.wordmarks %}
                 <div class="d-flex flex-wrap gap-2">
                     {% for logo in monei.logos %}
                         <span class="payment-method-list__method d-inline-flex align-items-center justify-content-center">
-                            {% include '@MoneiSyliusPlugin/shared/method_logo.html.twig' with { logo: logo, wordmark: monei.wordmarks } only %}
+                            {% include '@MoneiSyliusPlugin/shared/method_logo.html.twig' with { logo: logo, wordmark: false } only %}
                         </span>
                     {% endfor %}
                     <span class="visually-hidden">{{ ('monei.method.' ~ monei.method)|trans }}</span>
