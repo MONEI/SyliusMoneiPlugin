@@ -110,10 +110,10 @@ test.describe("admin", () => {
     await expect.poll(() => refundAmounts(moneiId), { timeout: 60_000 }).toEqual([1800, 1800]);
   });
 
-  test("the admin payment method list shows the MONEI logo on Sylius 2.3", async ({ admin }) => {
+  test("the admin payment method list shows the Bizum mark on Sylius 2.3", async ({ admin }) => {
     const [major, minor] = fixtures().syliusVersion.split(".").map(Number);
     await admin.goto("/admin/payment-methods/?limit=50");
-    const monei = admin.locator('img[src*="/bundles/moneisyliusplugin/images/monei.svg"]');
+    const monei = admin.locator('.payment-method-list__logo img[src*="/bundles/moneisyliusplugin/images/bizum.svg"]');
     if (major === 2 && minor < 3) {
       // Sylius 2.2 has no logo column; the plugin leaves its list alone.
       await expect(monei).toHaveCount(0);

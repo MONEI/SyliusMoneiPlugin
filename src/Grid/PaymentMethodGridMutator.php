@@ -9,7 +9,7 @@ use Sylius\Component\Grid\Builder\GridBuilderInterface;
 use Sylius\Component\Grid\Mutator\GridMutatorInterface;
 
 /**
- * Shows the MONEI logo in the Sylius 2.3 admin payment method list. Acts only on the stock
+ * Shows the marks of MONEI methods in the Sylius 2.3 admin payment method list. Acts only on the stock
  * name field template, so Sylius 2.2 and a shop's own grid override stay as they are.
  */
 final class PaymentMethodGridMutator implements GridMutatorInterface
