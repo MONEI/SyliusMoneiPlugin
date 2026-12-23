@@ -7,6 +7,7 @@ import {
   checkoutToSummary,
   payCardOnHostedPage,
   placeHostedOrder,
+  skipOnOutage,
   uniqueEmail,
 } from "../utils/checkout.ts";
 import { methodName } from "../utils/env.ts";
@@ -27,7 +28,10 @@ test("with the return page blocked, the callback alone completes the payment", a
 
   await payCardOnHostedPage(page, VISA_CHALLENGE);
   await answerThreeDsChallenge(page, "complete");
-  await expect.poll(() => blocked, { message: "MONEI sent the buyer to the blocked return page" }).toBe(true);
+  await skipOnOutage(
+    page,
+    expect.poll(() => blocked, { message: "MONEI sent the buyer to the blocked return page" }).toBe(true),
+  );
   expect((await getPayment(moneiId)).status).toBe("SUCCEEDED");
 
   await expect

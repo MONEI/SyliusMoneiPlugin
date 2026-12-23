@@ -10,6 +10,7 @@ export const REQUIRED_METHODS = ["card", "bizum", "paypal", "googlePay"];
 
 type MoneiPayment = {
   status: string;
+  statusCode?: string;
   customerId?: string;
   refundedAmount?: number;
   traceDetails?: { userAgent?: string };

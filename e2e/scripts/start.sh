@@ -5,7 +5,7 @@ set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 
 export PHP_VERSION="${PHP_VERSION:-8.4}"
-export SYLIUS_VERSION="${SYLIUS_VERSION:-^2.3.3}"
+export SYLIUS_VERSION="${SYLIUS_VERSION:-^2.3.5}"
 
 # Refuses a live key and an account without card, Bizum, PayPal and Google Pay, before the long build.
 node "$E2E_DIR/scripts/preflight.ts"
@@ -54,11 +54,27 @@ export E2E_ADMIN_PASSWORD
 compose run --rm -T seed php /app/seed.php >"$GENERATED_DIR/fixtures.json"
 unset E2E_ADMIN_PASSWORD E2E_ACCOUNT_ID
 
-compose up -d tunnel
+start_tunnel() { compose up -d --no-deps --force-recreate tunnel; }
 registered() { compose logs --no-color tunnel 2>/dev/null | grep -q 'Registered tunnel connection'; }
+registers_soon() {
+  local deadline=$((SECONDS + 30))
+  until registered; do
+    [ -z "$(compose ps -a -q --status exited tunnel)" ] && ((SECONDS < deadline)) || return 1
+    sleep 2
+  done
+}
+start_tunnel
+# Cloudflare often answers a CI runner's quick tunnel request with 429; a later request gets a tunnel.
+for delay in 15 30 60; do
+  if registers_soon; then break; fi
+  echo "e2e: the tunnel did not register; next attempt in ${delay}s" >&2
+  sleep "$delay"
+  start_tunnel
+done
 # Resolving the hostname before cloudflared registers it caches an NXDOMAIN for minutes.
 wait_for 90 tunnel "the cloudflared tunnel to register" registered
-store_url="$(compose logs --no-color tunnel 2>/dev/null | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1)"
+# The host can have more than one label before trycloudflare.com.
+store_url="$(compose logs --no-color tunnel 2>/dev/null | grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' | tail -1)" || true
 [ -n "$store_url" ] || fail "cloudflared registered a connection but printed no trycloudflare.com URL"
 gha_mask "${store_url#https://}"
 # Written, never printed: the public repo's CI logs must not show the tunnel host.

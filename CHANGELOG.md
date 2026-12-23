@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Requires Sylius 2.2.15 or later on the 2.2 line, or Sylius 2.3.5 or later (`~2.2.15 || ^2.3.5`). These versions fix the Sylius security advisory of 2026-12-16: PKSA-vdvr-q3fz-xp4r.
+
 ## [2.4.1] - 2026-12-01
 
 ### Changed

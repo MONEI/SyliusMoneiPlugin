@@ -21,11 +21,11 @@ jobs:
       matrix:
         include:
           - php: '8.2'
-            sylius: '2.2.13'
+            sylius: '2.2.15'
           - php: '8.3'
-            sylius: '~2.2.13'
+            sylius: '~2.2.15'
           - php: '8.4'
-            sylius: '^2.3.3'
+            sylius: '^2.3.5'
 
     services:
       mysql:
