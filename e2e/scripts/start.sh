@@ -65,7 +65,7 @@ registers_soon() {
 }
 start_tunnel
 # Cloudflare often answers a CI runner's quick tunnel request with 429; a later request gets a tunnel.
-for delay in 15 30 60; do
+for delay in 15 30 60 120; do
   if registers_soon; then break; fi
   echo "e2e: the tunnel did not register; next attempt in ${delay}s" >&2
   sleep "$delay"
