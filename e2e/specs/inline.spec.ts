@@ -39,6 +39,17 @@ async function toComplete(page: Page, code: string, product: string, tag: string
   return email;
 }
 
+/** Before all three parts load, Place order submits without a token by design. */
+async function waitForCardParts(page: Page): Promise<void> {
+  for (const [field, testId] of [
+    ["number", "card-number-input"],
+    ["expiry", "expiry-date-input"],
+    ["cvc", "cvc-input"],
+  ] as const) {
+    await expect(cardPartFrame(page, field).getByTestId(testId)).toBeEditable({ timeout: MOUNT_TIMEOUT });
+  }
+}
+
 type Entry = Record<string, unknown>;
 
 /**
@@ -126,9 +137,14 @@ test.describe("inline card", () => {
   test("an empty cardholder name shows the required error and places no order", async ({ page }) => {
     const email = await toComplete(page, "monei_card_inline", PRODUCTS.tShirt, "inline-no-name");
 
-    await fillInlineCard(page, VISA_CHALLENGE, "");
+    await waitForCardParts(page);
     await placeOrder(page).click();
+    await expect(inlineError(page)).toHaveText("Enter the name on card.");
 
+    // The fields report a change without an error once the card is complete; the message must stay.
+    await fillInlineCard(page, VISA_CHALLENGE, "");
+    await expect(inlineError(page)).toHaveText("Enter the name on card.");
+    await placeOrder(page).click();
     await expect(inlineError(page)).toHaveText("Enter the name on card.");
     await expect(page).toHaveURL(/\/checkout\/complete/);
     expect(placedOrderCount(email)).toBe(0);
@@ -137,14 +153,7 @@ test.describe("inline card", () => {
   test("empty card fields show the monei.js error and Place order stays enabled", async ({ page }) => {
     const email = await toComplete(page, "monei_card_inline", PRODUCTS.tShirt, "inline-no-card");
 
-    // Before all three parts load, Place order submits without a token by design.
-    for (const [field, testId] of [
-      ["number", "card-number-input"],
-      ["expiry", "expiry-date-input"],
-      ["cvc", "cvc-input"],
-    ] as const) {
-      await expect(cardPartFrame(page, field).getByTestId(testId)).toBeEditable({ timeout: MOUNT_TIMEOUT });
-    }
+    await waitForCardParts(page);
     await page.locator("#monei-cardholder-name").fill("Ana Inline");
     await placeOrder(page).click();
 

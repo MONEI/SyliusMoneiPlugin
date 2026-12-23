@@ -34,6 +34,16 @@
         });
         copyThemeStateRules();
 
+        // The fields also report a change without an error, for example once they load. The page shows its
+        // own messages in the same place, so such a change passes on only after an error of the fields.
+        var hasFieldError = false;
+        function reportChange(event) {
+            if (event.error || hasFieldError) {
+                options.onError(event.error);
+            }
+            hasFieldError = Boolean(event.error);
+        }
+
         var onLoad = options.onLoad || function () {};
         var card;
         if ('single' === options.layout) {
@@ -43,7 +53,7 @@
                 style: style,
                 onChange: function (event) {
                     box.classList.toggle('monei-component--invalid', Boolean(event.error));
-                    options.onError(event.error);
+                    reportChange(event);
                 },
                 onFocus: function () { box.classList.add('monei-component--focus'); },
                 onBlur: function () { box.classList.remove('monei-component--focus'); },
@@ -51,7 +61,7 @@
             })));
             card.render(box);
         } else {
-            card = monei.CardGroup(withFailure(Object.assign({}, options.props, { style: style, onChange: function (event) { options.onError(event.error); } })));
+            card = monei.CardGroup(withFailure(Object.assign({}, options.props, { style: style, onChange: reportChange })));
             var loadedParts = {};
             var parts = [[monei.CardNumber, 'monei-card-number'], [monei.CardExpiry, 'monei-card-expiry'], [monei.CardCvc, 'monei-card-cvc']].map(function (part) {
                 var container = document.getElementById(part[1]);
