@@ -54,38 +54,33 @@ export E2E_ADMIN_PASSWORD
 compose run --rm -T seed php /app/seed.php >"$GENERATED_DIR/fixtures.json"
 unset E2E_ADMIN_PASSWORD E2E_ACCOUNT_ID
 
-start_tunnel() { compose up -d --no-deps --force-recreate tunnel; }
 registered() { compose logs --no-color tunnel 2>/dev/null | grep -q 'Registered tunnel connection'; }
-registers_soon() {
-  local deadline=$((SECONDS + 30))
-  until registered; do
-    [ -z "$(compose ps -a -q --status exited tunnel)" ] && ((SECONDS < deadline)) || return 1
-    sleep 2
-  done
+tunnel_ready() { curl -fsS --max-time 10 -o /dev/null "$store_url/en_US/"; }
+connect_tunnel() {
+  compose up -d --no-deps --force-recreate tunnel
+  # Resolving the hostname before cloudflared registers it caches an NXDOMAIN for minutes.
+  wait_for 30 tunnel "the cloudflared tunnel to register" registered
+  # The host can have more than one label before trycloudflare.com.
+  store_url="$(compose logs --no-color tunnel 2>/dev/null | grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' | tail -1)"
+  [ -n "$store_url" ] || fail "cloudflared registered a connection but printed no trycloudflare.com URL"
+  gha_mask "${store_url#https://}"
+  # Written, never printed: the public repo's CI logs must not show the tunnel host.
+  printf '%s\n' "$store_url" >"$GENERATED_DIR/store-url"
+  wait_for 120 tunnel "the store through the tunnel" tunnel_ready
 }
-start_tunnel
-# Cloudflare often answers a CI runner's quick tunnel request with 429; a later request gets a tunnel.
-for delay in 15 30 60 120; do
-  if registers_soon; then break; fi
-  echo "e2e: the tunnel did not register; next attempt in ${delay}s" >&2
+# Cloudflare often answers a CI runner's quick tunnel request with 429, and some tunnels register
+# but never serve the store. A new tunnel usually works. The subshell keeps `fail` to one attempt.
+for delay in 15 30 60 120 0; do
+  if (connect_tunnel); then break; fi
+  [ "$delay" != 0 ] || fail "no tunnel worked"
+  echo "e2e: next tunnel attempt in ${delay}s" >&2
   sleep "$delay"
-  start_tunnel
 done
-# Resolving the hostname before cloudflared registers it caches an NXDOMAIN for minutes.
-wait_for 90 tunnel "the cloudflared tunnel to register" registered
-# The host can have more than one label before trycloudflare.com.
-store_url="$(compose logs --no-color tunnel 2>/dev/null | grep -oE 'https://[a-z0-9.-]+\.trycloudflare\.com' | tail -1)" || true
-[ -n "$store_url" ] || fail "cloudflared registered a connection but printed no trycloudflare.com URL"
-gha_mask "${store_url#https://}"
-# Written, never printed: the public repo's CI logs must not show the tunnel host.
-printf '%s\n' "$store_url" >"$GENERATED_DIR/store-url"
+store_url="$(cat "$GENERATED_DIR/store-url")"
 
 # The localhost admin builds the HTTPS Connect callback from the channel hostname.
 printf "UPDATE sylius_channel SET hostname = '%s' WHERE code = 'E2E';\n" "${store_url#https://}" |
   compose exec -T -e MYSQL_PWD=root mysql mysql -uroot sylius_monei_prod >/dev/null 2>&1 ||
   fail "could not set the e2e channel hostname"
-
-tunnel_ready() { curl -fsS --max-time 10 -o /dev/null "$store_url/en_US/"; }
-wait_for 120 tunnel "the store through the tunnel" tunnel_ready
 
 echo "e2e stack ready: Sylius $SYLIUS_VERSION on PHP $PHP_VERSION; local store $LOCAL_STORE_URL, tunnel URL in e2e/.generated/store-url"
