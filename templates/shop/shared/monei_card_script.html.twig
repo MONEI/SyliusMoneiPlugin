@@ -34,8 +34,8 @@
         });
         copyThemeStateRules();
 
-        // The fields also report a change without an error, for example once they load. It clears only
-        // their own error, never a message that the page shows in the same place.
+        // The fields also report a change without an error, for example once they load. The page shows its
+        // own messages in the same place, so such a change passes on only after an error of the fields.
         var hasFieldError = false;
         function reportChange(event) {
             if (event.error || hasFieldError) {

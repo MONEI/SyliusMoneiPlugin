@@ -101,6 +101,7 @@
                     showError(data.cardholderNameRequired);
                     return;
                 }
+                showError('');
                 button.disabled = true;
                 card.submit().then(function (result) {
                     if (!result.token) {
