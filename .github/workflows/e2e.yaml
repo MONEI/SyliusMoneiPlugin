@@ -1,9 +1,7 @@
 name: E2E
 
-# Nightly run, plus the e2e job of ci.yaml on pull requests from this repository (workflow_call).
+# Runs from the e2e job of ci.yaml on release pull requests (workflow_call), or by hand.
 on:
-  schedule:
-    - cron: '0 3 * * *'
   workflow_dispatch:
   workflow_call:
     secrets:
@@ -14,8 +12,8 @@ on:
 permissions:
   contents: read
 
-# Every run shares one MONEI and PayPal sandbox, so a PR run and the nightly never run at the
-# same time. A literal group: in a workflow_call run, github.workflow is the caller's name.
+# Every run shares one MONEI and PayPal sandbox, so two runs never run at the same time.
+# A literal group: in a workflow_call run, github.workflow is the caller's name.
 concurrency:
   group: monei-sandbox-e2e
   cancel-in-progress: false

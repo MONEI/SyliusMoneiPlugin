@@ -333,7 +333,7 @@ pnpm --dir e2e e2e
 pnpm --dir e2e e2e:stop
 ```
 
-See [e2e/README.md](e2e/README.md). CI runs the unit and functional tests on every pull request. The end-to-end suite runs every night and on pull requests from branches of this repository, on Sylius 2.2.15 with PHP 8.2 and on Sylius 2.3 with PHP 8.4.
+See [e2e/README.md](e2e/README.md). CI runs the unit and functional tests on every pull request. The end-to-end suite runs on release pull requests, on Sylius 2.2.15 with PHP 8.2 and on Sylius 2.3 with PHP 8.4.
 
 To test the payment flow in your store, use **Connected Test account** or a manual `pk_test_` key and the [MONEI test cards](https://docs.monei.com/testing/).
 
