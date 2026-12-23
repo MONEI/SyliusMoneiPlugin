@@ -28,7 +28,7 @@ make test
 | `make test` | Unit and functional tests. |
 | `make test-unit` | Unit tests only. |
 | `make test-functional` | Functional tests only (Sylius test application with MySQL). |
-| `make test-lowest` | Unit and functional tests on PHP 8.2 and Sylius 2.2.13, in a copy of the repo under `var/lowest`. |
+| `make test-lowest` | Unit and functional tests on PHP 8.2 and Sylius 2.2.15, in a copy of the repo under `var/lowest`. |
 | `make test-container-without-refund-plugin` | Checks that the plugin boots without `sylius/refund-plugin`. |
 | `make test-container-without-encryption` | Checks credential storage and retrieval without `sylius.encrypter`. |
 | `make test-migrations` | Runs migrations on a clean MySQL database and checks for plugin schema drift. |
@@ -58,7 +58,7 @@ pnpm --dir e2e e2e         # run the specs
 pnpm --dir e2e e2e:stop    # remove the stack
 ```
 
-See [e2e/README.md](e2e/README.md) for the options and the secret rules. CI runs the suite every night, and on pull requests from branches of this repository. Pull requests from forks do not get the secrets, so CI skips the e2e job for them. Maintainers: the suite reads the test mode key from the `MONEI_TEST_API_KEY` repository secret.
+See [e2e/README.md](e2e/README.md) for the options and the secret rules. CI runs the suite only on release pull requests: a branch of this repository with the name `release-X.Y.Z`. Packagist publishes a version as soon as its tag exists, so prepare every release on such a branch and create the tag after the merge. To run the suite on another branch, start the **E2E** workflow by hand. Maintainers: the suite reads the test mode key from the `MONEI_TEST_API_KEY` repository secret.
 
 All e2e runs share one MONEI sandbox, so they run one at a time. Waiting runs queue in order (`queue: max`).
 

@@ -21,11 +21,11 @@ jobs:
       matrix:
         include:
           - php: '8.2'
-            sylius: '2.2.13'
+            sylius: '2.2.15'
           - php: '8.3'
-            sylius: '~2.2.13'
+            sylius: '~2.2.15'
           - php: '8.4'
-            sylius: '^2.3.3'
+            sylius: '^2.3.5'
 
     services:
       mysql:
@@ -119,12 +119,13 @@ jobs:
       - name: PHP CS Fixer
         run: vendor/bin/php-cs-fixer fix --dry-run --diff
 
-  # Fork and Dependabot pull requests get no secrets: the job is skipped for them.
+  # Only release pull requests (branch release-X.Y.Z). Packagist publishes a version as soon as its
+  # tag exists, so the suite must pass before the merge. Fork pull requests get no secrets.
   e2e:
     if: >-
       github.event_name == 'pull_request'
       && github.event.pull_request.head.repo.full_name == github.repository
-      && github.actor != 'dependabot[bot]'
+      && startsWith(github.head_ref, 'release')
     needs: tests
     uses: ./.github/workflows/e2e.yaml
     secrets:

@@ -1,4 +1,6 @@
-import { expect, type FrameLocator, type Page } from "@playwright/test";
+import { expect, test, type FrameLocator, type Page } from "@playwright/test";
+import { getPayment } from "./monei.ts";
+import { moneiIdByOrderToken } from "./sylius.ts";
 
 /** Products of the e2e fixtures (docker/php/config.yaml); scripts/seed.php sets their prices. */
 export const PRODUCTS = { tShirt: "e2e-t-shirt", sticker: "e2e-sticker" } as const;
@@ -82,9 +84,41 @@ async function toHostedPage(page: Page, action: () => Promise<void>): Promise<st
 export const placeHostedOrder = (page: Page): Promise<string> =>
   toHostedPage(page, () => page.locator("#confirmation-button").click());
 
+const ORDER_PAGE = /\/en_US\/order\/(?!thank-you|after-pay)([^/?#]+)$/;
+
+/** MONEI could not connect to the Bizum processor. */
+const PROCESSOR_UNREACHABLE = "E647";
+
+/** The fault that the payment test system itself shows, or null. */
+async function findOutage(page: Page): Promise<string | null> {
+  for (const frame of page.frames()) {
+    if (!/^https:\/\/[^/]+\.credorax\.net\//.test(frame.url())) continue;
+    if (await frame.getByText("type=Not Found, status=404").isVisible()) return "the 3DS simulator answered 404";
+  }
+  const token = page.url().match(ORDER_PAGE)?.[1];
+  const moneiId = token ? moneiIdByOrderToken(token) : null;
+  if (moneiId && (await getPayment(moneiId)).statusCode === PROCESSOR_UNREACHABLE) {
+    return `MONEI could not connect to the payment processor (${PROCESSOR_UNREACHABLE})`;
+  }
+  return null;
+}
+
+/** Awaits the buyer's return to the store. When it fails in an outage of the test system, skips the test. */
+export async function skipOnOutage(page: Page, returned: Promise<void>): Promise<void> {
+  try {
+    await returned;
+  } catch (error) {
+    const outage = await findOutage(page).catch(() => null);
+    if (!outage) throw error;
+    // On the run page of GitHub Actions: a skipped test alone is easy to miss.
+    if (process.env.GITHUB_ACTIONS) console.log(`\n::warning title=E2E test skipped::${test.info().title}: ${outage}`);
+    test.skip(true, outage);
+  }
+}
+
 /** The order page Sylius sends the buyer back to after an unpaid payment. */
 export async function expectOrderPage(page: Page): Promise<void> {
-  await page.waitForURL(/\/en_US\/order\/(?!thank-you|after-pay)[^/?#]+$/, { timeout: RETURN_TIMEOUT });
+  await skipOnOutage(page, page.waitForURL(ORDER_PAGE, { timeout: RETURN_TIMEOUT }));
 }
 
 /** Pays again from the order page. */
@@ -230,6 +264,6 @@ export async function answerOnsiteThreeDs(page: Page, outcome: "complete" | "fai
 }
 
 export async function expectThankYou(page: Page): Promise<void> {
-  await page.waitForURL(/\/en_US\/order\/thank-you/, { timeout: RETURN_TIMEOUT });
+  await skipOnOutage(page, page.waitForURL(/\/en_US\/order\/thank-you/, { timeout: RETURN_TIMEOUT }));
   await expect(page.getByText("Thank you!")).toBeVisible();
 }

@@ -97,6 +97,17 @@ export function moneiIdByEmail(email: string): string | null {
   return rows[0]?.[0] ?? null;
 }
 
+/** The MONEI payment id of the newest Sylius payment of an order, by the token in its order page URL, or null. */
+export function moneiIdByOrderToken(token: string): string | null {
+  if (!/^[A-Za-z0-9~_-]+$/.test(token)) throw new Error("not an order token");
+  const rows = query(
+    `SELECT JSON_UNQUOTE(JSON_EXTRACT(p.details, '$.monei.id')) FROM sylius_payment p ` +
+      `JOIN sylius_order o ON o.id = p.order_id ` +
+      `WHERE o.token_value = '${token}' AND JSON_EXTRACT(p.details, '$.monei.id') IS NOT NULL ORDER BY p.id DESC LIMIT 1`,
+  );
+  return rows[0]?.[0] ?? null;
+}
+
 /** The number of orders a guest placed. */
 export function placedOrderCount(email: string): number {
   const rows = query(
