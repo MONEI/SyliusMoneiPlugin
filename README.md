@@ -83,12 +83,12 @@ Keep the Messenger transport `payment_request` set to `sync://` (the Sylius defa
 
 ```bash
 composer update sylius/sylius --with-all-dependencies
-composer require monei/sylius-monei-plugin:^2.3
+composer require monei/sylius-monei-plugin:^2.4.3
 ```
 
-The current version needs Sylius 2.2.15 or later on the 2.2 line, or 2.3.5 or later. These versions fix Sylius security advisories. The first command updates Sylius to a supported version. Skip it if your store already runs one. Without it, Composer can fail or install an older plugin version.
+The current version needs Sylius 2.2.15 or later on the 2.2 line, or 2.3.5 or later. These versions fix Sylius security advisories. The first command updates Sylius to a supported version. Skip it if your store already runs one. On an older Sylius, Composer refuses to install 2.4.3.
 
-Keep the `^2.3` constraint. Without it, Composer can select an older version on an older Sylius, and 1.x does not work.
+Keep the `^2.4.3` constraint. Without it, Composer can select an older version on an older Sylius, and 1.x does not work.
 
 ### 2. Register the bundle
 
@@ -362,7 +362,7 @@ Version 1.x did not load in Sylius. It failed before any call to MONEI, so it to
 1. Make sure that your store runs Sylius 2.2.15 or later, or 2.3.5 or later. Version 2.0.0 does not support Sylius 2.1.
 2. Make sure that `sylius_payment` and `sylius_order` use the `symfony_workflow` state machine adapter. See [State machine adapter](#state-machine-adapter).
 3. Delete the 1.x route import, usually `config/routes/monei.yaml` (it imports `@MoneiSyliusPlugin/config/routes.xml` under `/monei`). Do this before you update: version 2.0.0 has no `routes.xml`, and `composer require` clears the cache.
-4. Update the package: `composer require monei/sylius-monei-plugin:^2.3`.
+4. Update the package: `composer require monei/sylius-monei-plugin:^2.4.3`.
 5. Add the configuration import from [step 3](#3-import-the-configuration) and the route import from [step 4](#4-import-the-routes).
 6. If you have a payment method with the MONEI gateway from 1.x, delete it.
 7. [Run the database migrations](#6-run-the-database-migrations).
