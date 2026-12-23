@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.4.3] - 2026-12-23
+
+### Fixed
+
+- The checkout and the pay page no longer clear a message such as "Enter the name on card." when the card fields load or change. Before, the buyer could see no reason why the order was not placed.
+
 ## [2.4.2] - 2026-12-23
 
 ### Changed
